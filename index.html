@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sana Bir Sürprizim Var!</title>
+    <!-- Tailwind CSS CDN'i -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts'tan Inter ve Pacifico (el yazısı) fontları -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=Pacifico&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Ana gövde stili */
+        body {
+            font-family: 'Inter', sans-serif;
+            /* Arka plan gradyanı */
+            background: linear-gradient(135deg, #ff85a2, #ffb3c1, #ffdde1);
+            overflow: hidden; /* Animasyonlar için taşmayı engelle */
+        }
+
+        /* Parçacık (konfeti/kalp) animasyonu */
+        @keyframes fall {
+            0% {
+                transform: translateY(-10vh) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(110vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+
+        /* Parçacıkların temel stili */
+        .particle {
+            position: fixed;
+            top: -20px; /* Ekranın üstünden başla */
+            pointer-events: none;
+            animation: fall linear;
+            z-index: 9999; /* Her şeyin üstünde olsun */
+        }
+
+        /* İlk tıklama butonu için özel stil */
+        #initialButton {
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1), 0 5px 10px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+        }
+        #initialButton:hover {
+            transform: scale(1.05);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.15);
+        }
+
+        /* Zarfın kendisi için stiller */
+        .envelope-wrapper {
+            perspective: 1000px; /* 3D animasyon için */
+        }
+
+        /* Zarfın kapakçığı (flap) */
+        .envelope-flap {
+            width: 100%;
+            height: 50%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            background-color: #f48fb1; /* Pembe kapakçık */
+            /* Üçgen şekli için clip-path */
+            clip-path: polygon(0% 0%, 100% 0%, 50% 100%);
+            transform-origin: top center;
+            transition: transform 0.7s ease-in-out;
+            z-index: 30; /* Mektubun üstünde, ama açılınca arkasında */
+        }
+
+        /* Zarfın gövdesi */
+        .envelope-body {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 50%;
+            background-color: #f8bbd0; /* Biraz daha açık pembe */
+            z-index: 10;
+        }
+
+        /* Zarfın arkası (sabit duran kısım) */
+        .envelope-back {
+            width: 100%;
+            height: 100%;
+            background-color: #fce4ec; /* En açık pembe/krem */
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            z-index: 5;
+        }
+
+        /* Mektubun kendisi */
+        .letter {
+            position: absolute;
+            bottom: 5px; /* Zarfın altından başlasın */
+            left: 5%;
+            width: 90%;
+            height: 90%;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            padding: 2rem;
+            text-align: center;
+            z-index: 20; /* Kapakçığın altında, gövdenin üstünde */
+            /* Başlangıçta gizli ve altta */
+            opacity: 0;
+            transform: translateY(50%) scale(0.8);
+            transition: all 1s ease-out 0.5s; /* Gecikmeli ve yavaşça çıkacak */
+            overflow-y: auto; /* Not uzunsa kaydırılabilir olsun */
+        }
+        
+        .letter h2 {
+            font-family: 'Pacifico', cursive; /* El yazısı fontu */
+            color: #d81b60;
+        }
+
+        /* Zarf açıldığında tetiklenecek animasyonlar */
+        .envelope-wrapper.open .envelope-flap {
+            /* Kapakçık 180 derece geriye dönsün */
+            transform: rotateX(-180deg);
+        }
+        
+        .envelope-wrapper.open .letter {
+            /* Mektup yukarı çıksın, büyüsün ve görünsün */
+            opacity: 1;
+            transform: translateY(-10%) scale(1);
+        }
+    </style>
+</head>
+<body class="w-full min-h-screen flex items-center justify-center p-4">
+
+    <!-- Parçacıkların (konfeti/kalp) ekleneceği konteyner -->
+    <div id="particleContainer"></div>
+
+    <!-- Başlangıç Butonu -->
+    <button id="initialButton" class="bg-white p-6 rounded-2xl shadow-lg flex flex-col items-center justify-center text-center w-64 h-64 sm:w-80 sm:h-80">
+        <span class="text-6xl sm:text-7xl mb-4">❤️</span>
+        <h1 class="text-2xl sm:text-3xl font-bold text-pink-600">Buraya Tıkla</h1>
+        <p class="text-sm text-gray-500 mt-2">Sana bir sürprizim var!</p>
+    </button>
+
+    <!-- Zarf ve Mektup (Başlangıçta gizli) -->
+    <div id="envelopeWrapper" class="envelope-wrapper w-full max-w-lg h-80 relative hidden">
+        <!-- Zarfın Arka Yüzü -->
+        <div class="envelope-back absolute inset-0"></div>
+        
+        <!-- Zarfın Gövdesi (Ön alt kısım) -->
+        <div class="envelope-body"></div>
+
+        <!-- Mektup (İçerik) -->
+        <div id="letter" class="letter">
+            <h2 class="text-3xl sm:text-4xl mb-4">SEVGİLİM!</h2>
+            <p class="text-base sm:text-lg text-gray-700 mb-6">
+                <!-- KULLANICI BURAYI DÜZENLEMELİ -->
+                <strong>Bugün sadece senin doğum günün değil, benim de şansımın döndüğü gün aslında. Hayatıma girdiğin günden beri her şey daha güzel, daha anlamlı. Senin neşen, enerjin ve o güzel kalbin bana her gün ilham veriyor. Yeni yaşında tüm dileklerin gerçek olsun ama en büyük dileğin hep 'biz' olalım. Seni çok seviyorum, nice mutlu yaşlarına aşkım.</strong>
+            </p>
+            <p class="text-base sm:text-lg text-gray-700 mb-8">
+               İyiki hayatıma girdin seni çok seviyorum en büyük iyikimmm
+            </p>
+            <p class="text-md text-gray-600 italic">
+                Seni Çok Seviyorum,
+                <br>
+                Sevgilin
+            </p>
+        </div>
+
+        <!-- Zarfın Kapakçığı (Üst üçgen) -->
+        <div class="envelope-flap"></div>
+    </div>
+
+
+    <script>
+        // DOM elementlerini seç
+        const initialButton = document.getElementById('initialButton');
+        const envelopeWrapper = document.getElementById('envelopeWrapper');
+        const particleContainer = document.getElementById('particleContainer');
+
+        // Butona tıklandığında
+        initialButton.addEventListener('click', openEnvelope);
+
+        function openEnvelope() {
+            // Butonu gizle (animasyonlu olarak)
+            initialButton.style.transition = 'all 0.3s ease';
+            initialButton.style.opacity = '0';
+            initialButton.style.transform = 'scale(0.8)';
+            
+            setTimeout(() => {
+                initialButton.style.display = 'none'; // Tamamen kaldır
+            }, 300);
+
+            // Zarfı göster
+            envelopeWrapper.classList.remove('hidden');
+
+            // Zarf açılma animasyonunu tetikle (kısa bir gecikmeyle daha pürüzsüz olur)
+            setTimeout(() => {
+                envelopeWrapper.classList.add('open');
+            }, 100);
+
+            // Mektup animasyonu bittikten sonra (yaklaşık 1.5 saniye) parçacıkları başlat
+            setTimeout(() => {
+                startParticles();
+            }, 1500);
+        }
+
+        // Kalp ve konfeti parçacıklarını oluşturan fonksiyon
+        function startParticles() {
+            const colors = ['#f9a8d4', '#a78bfa', '#fde047', '#6ee7b7', '#60a5fa', '#f472b6'];
+            const particleCount = 200; // Daha fazla parçacık
+
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('span');
+                particle.classList.add('particle');
+                
+                // %60 ihtimalle kalp, %40 ihtimalle konfeti
+                if (Math.random() > 0.4) {
+                    // Kalp ❤️
+                    particle.innerHTML = '❤️';
+                    particle.style.fontSize = Math.random() * 15 + 15 + 'px'; // 15px - 30px arası
+                } else {
+                    // Konfeti (div gibi davranan span)
+                    particle.style.width = '10px';
+                    particle.style.height = '15px';
+                    particle.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                    particle.style.borderRadius = '50%';
+                }
+                
+                particle.style.left = Math.random() * 100 + 'vw'; // Ekranın rastgele bir X konumundan başla
+                
+                const duration = Math.random() * 5 + 5; // 5-10 saniye arası düşüş süresi
+                const delay = Math.random() * 5; // 0-5 saniye arası gecikme
+
+                particle.style.animationDuration = duration + 's';
+                particle.style.animationDelay = delay + 's';
+
+                particleContainer.appendChild(particle);
+
+                // Animasyon bittiğinde DOM'dan kaldır (performans için)
+                particle.addEventListener('animationend', () => {
+                    particle.remove();
+                });
+            }
+        }
+    </script>
+
+</body>
+</html>
